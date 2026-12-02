@@ -1,5 +1,7 @@
 # ADR 0001: Dynamic RDMA Networking, Discovery, Identity, and Routing for OminiX DS4F Clusters
 
+> **Architecture Guide:** [ARCHITECTURE.md](../ARCHITECTURE.md) | [ARCHITECTURE.zh-CN.md](../ARCHITECTURE.zh-CN.md)
+
 - **Status:** Proposed
 - **Date:** 2026-12-02
 - **Scope:** `ominix-ds4f-cluster` (4× Mac Studio M5 Ultra TP4 cluster today; scaling to multi-group 2× TP2, 8–16+ Mac clusters, and disaggregated Prefill/Decode)
