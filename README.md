@@ -9,6 +9,7 @@ OpenAI-compatible completion endpoints.
 - **Runtime build & launch guide:** [deepseek-v41-mlx/README.md](deepseek-v41-mlx/README.md)
 - **Architecture & Scaling Guide (`1× TP4` vs `2× TP2` vs `4× TP1`, PP analysis, GLM-5.3 / 512 GB sizing, TB5 port plan, anti-watchdog memory guards):** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ([中文](docs/ARCHITECTURE.zh-CN.md))
 - **RDMA Dynamic Networking ADR:** [docs/adr/0001-rdma-dynamic-networking.md](docs/adr/0001-rdma-dynamic-networking.md)
+- **Agent–Engine Session & Co-Scheduling Protocol ADR:** [docs/adr/0002-agent-engine-session-protocol.md](docs/adr/0002-agent-engine-session-protocol.md)
 
 The workspace includes the MLX C bridge used for named distributed groups and
 the Rust bindings from OminiX-MLX. Model weights and compiled MLX artifacts
@@ -103,6 +104,7 @@ DeepSeek-V4.1's compressed MLA KV costs only `~3.4–3.8 KB/token` (`86×` small
 ## Documentation
 - [Architecture & Scaling Guide (EN)](docs/ARCHITECTURE.md) | [架构与扩展指南 (中文)](docs/ARCHITECTURE.zh-CN.md)
 - [ADR 0001: Dynamic RDMA Networking (EN)](docs/adr/0001-rdma-dynamic-networking.md)
+- [ADR 0002: Stateful Agent–Engine Session & Co-Scheduling Protocol (EN)](docs/adr/0002-agent-engine-session-protocol.md)
 
 The source is based on the DeepSeek runtime from OminiX-MLX. See the
 [third-party notices](deepseek-v41-mlx/THIRD_PARTY_NOTICES.md) and the
