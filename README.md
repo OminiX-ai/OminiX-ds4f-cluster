@@ -12,7 +12,7 @@ the model sharded across all four.
 
 ## Benchmarks (4× Mac Studio M5 Ultra, TP4 over Thunderbolt 5 JACCL RDMA)
 
-**Hardware & Serving Setup:** 4× Mac Studio M5 Ultra (256 GB unified memory, 80 GPU cores, 2 TB NVMe SSD each), serving `DeepSeek-V4.1-Flash-1017-oQ4e-ngram-mtp` with TP4 JACCL RDMA, DSpark 3-stage speculative decoding, sharded in-RAM Engram (`45.78 GiB/Mac`), and restart-persistent L2 NVMe KV cache (`kv_disk`, `512 GB/Mac` true-LRU).
+**Hardware & Serving Setup:** 4× Mac Studio M5 Ultra (256 GB unified memory, 80 GPU cores, 2 TB NVMe SSD each), serving `DeepSeek-V4.1-Flash-1017-oQ4e-ngram-mtp` with TP4 JACCL RDMA, DSpark 3-stage speculative decoding, sharded in-RAM Engram (`45.78 GiB/Mac`), and a 3-tier **4× cluster-striped RAM + NVMe KV cache pool** (`L1` 14M hot tok → `L1.5` 128 GB unique striped RAM → `L2` 2.0 TB unique striped SSD).
 
 ### Official AgentX 16-Lane Benchmark (240 s Window, Cold Cache Start)
 
@@ -35,23 +35,25 @@ the model sharded across all four.
 | **6-stream Decode (`T=0.0` / `T=1.0`)** | `291.83 / 313.52` | `299.99 / 329.87` · `293.49 / 316.95` | **`316.76 / 343.21` · `305.05 / 330.81`** | **`+5.59% / +4.05%`** (`T=0`) · **`+3.94% / +4.37%`** (`T=1`) | Peak **`317.62` wall / `346.63` own**, `0` JIT stalls |
 | **4-stream 73K Python Edits (`T=0.0`)** | `408.55 / 455.90` | `417.49 / 467.15` | **`442.51 / 491.36`** (peak **`453.11`**) | **`+6.02%` wall / `+5.18%` own** | `ast_ok=4/4`, 100% SHA-256 bit-exact, `-2.0 ms/step` |
 
-### Multi-User Long-Lived L2 Local NVMe SSD KV Cache (`kv_disk`, True Cold `F_NOCACHE`)
+### Multi-User Long-Lived 3-Tier Cluster-Striped RAM + NVMe KV Cache (`e24`, True Cold `F_NOCACHE`)
 
-DeepSeek-V4.1's compressed MLA KV costs only `~3.4–3.8 KB/token` (`86×` smaller than dense GQA models), enabling fast local NVMe persistence with zero decode slowdown (`between steps: 6.50 ms` while persisting 100 AgentX sessions = `25 GB/Mac`):
+DeepSeek-V4.1's compressed MLA KV costs only `~3.4–3.8 KB/token` (`86×` smaller than dense GQA models) and is 100% bit-identical across all 4 TP4 ranks. `e24` stripes both parked host RAM (**L1.5**, `kv_ram_stripe=1`) and persistent NVMe (**L2**, `kv_disk_striped=1`) 4-ways across `ms001`–`ms004` and reconstructs on hit via single-shot Thunderbolt 5 JACCL `all_gather`:
 
-| Multi-User Scenario | RAM-Only / Sync | **`e23b` (`kv_disk` + Prefetch + Evict-Save + True-LRU)** | Gain |
+| Multi-User Scenario | Baseline / Replicated (v1) | **`e24` (4× Cluster-Striped RAM + SSD over TB5 JACCL)** | Gain |
 |---|---|---|---|
-| **10-User RAM Spill (64K–80K tok/user, ~674K total)** | `7,935.3 ms` avg TTFT | **`421.4 ms` avg TTFT** (`3.4–6.9 GB/s/Mac` = `13.4–27.5 GB/s` cluster) | **`18.83×` faster TTFT** |
-| **Cross-Restart 4-User Concurrent Burst** | `~30+ s` cold prefill | **`2.49 s` total wall** (`97.0%` prefix cache hit) | **`~12×` faster recovery** |
-| **73K Python Edit Cold-NVMe Restore** | `~7,500 ms` cold prefill | **`58.5 ms` TTFT** (100% SHA-256 bit-exact vs RAM) | **`~130×` faster TTFT** |
-| **Concurrent 4×73K Decoders + 3 Cold-NVMe Arrivals** | `38–64 ms` sync restore stall | **`9.6–19.4 ms` (`kv_disk_prefetch=1`)** (`11–26 GB/s/Mac` effective) | **`2.14×–2.20×` lower stall** (active ITL `p99 -19 ms`, `max -24 ms`) |
-| **Cluster-Synchronized SSD Eviction (`e23b`)** | Per-rank FIFO (`256 GB/Mac`) | **`Op::EvictDisk` true-LRU + touch-on-hit + superseded-first (`512 GB/Mac`)** | `0` orphaned shards across `ms001`–`ms004` |
+| **L2 SSD Capacity & Wear (6× 64K–80K sessions)** | `5,694.3 MB` (`1,424.9 MB/Mac`) | **`1,424.9 MB` (`357.5 / 355.8 MB/Mac`)** (`2.0 TB` unique KV = `~580–600M` tok at `512 GB/Mac`) | **`4.00×` unique SSD capacity & `4×` less SSD wear** |
+| **L2 Cold `F_NOCACHE` NVMe Restore (64K–80K tok)** | `35.3–51.2 ms` (`4.2–6.1 GB/s`), avg TTFT `345.5 ms` (`code60k` `114.0 ms`) | **`16.0–35.3 ms` (`7.5–13.4 GB/s`)**, avg TTFT **`326.9 ms`** (`code60k` **`85.7 ms`**) | **Up to `2.2×` faster cold restore (`-18.6 ms` avg TTFT)**; 1.71-Gbit SHA-256 exact |
+| **L1.5 4× Striped Parked RAM Pool (0 SSD I/O)** | Evicted straight to SSD (`~7,500 ms` cold prefill) | **Demote `1.3–3.8 ms`** (frees 75% RAM); **TB5 Promote `11.7–13.6 ms` (`15.9–18.2 GB/s`)**, avg TTFT **`328.8 ms`** | **`128 GB` unique parked RAM (`~36M` extra tok)**; `~640×` faster than cold prefill; 1.71-Gbit exact |
+| **10-User RAM Spill (64K–80K tok/user, ~674K total)** | `7,935.3 ms` avg TTFT (RAM-only) | **`421.4 ms` avg TTFT** (L2 cold NVMe) / **`328.8 ms`** (L1.5 striped RAM) | **`18.8×–24.1×` faster TTFT** |
+| **Concurrent 4×73K Decoders + 3 Cold-NVMe Arrivals** | `38–64 ms` sync restore stall | **`9.6–21.6 ms` (`kv_disk_prefetch=1` + 4× striped)** (`10–26 GB/s` effective) | **`2.1×` lower stall** at **1/4th SSD footprint** |
+| **Cluster-Synchronized Eviction (`e23b` / `e24`)** | Per-rank FIFO (`256 GB/Mac`) | **`Op::EvictDisk` + `Op::EvictStripedRam` true-LRU + touch-on-hit + superseded-first** | `0` orphaned shards across `ms001`–`ms004` |
 
-### Key Optimization Waves (`e20`–`e23b`)
+### Key Optimization Waves (`e20`–`e24`)
 - **`e20`:** Sharded in-RAM Engram (`45.78 GiB/Mac`, `-99%` host wait), sharded group Markov drafting, lossless maximal-coupling ratio verification (`spec_ratio=1`), adaptive single & group copy drafting.
 - **`e21`:** Eliminated duplicate `kv16` copy (`no_kv16=1`), single-pass 16-row NAX `wq_b` & `lm_head`, fused single-pass ratio verify kernels, calibrated `copy_v2`, ancestor-first RAM cache pruning (`-17.4 GB/Mac` peak).
 - **`e22`:** L2 restart-persistent NVMe KV cache (`kv_disk=1`), Split-K `SK=8` NAX `in_proj`, single-pass NAX `wo_b`, Split-K NAX router gate (`gate_rows=3`), single-launch long-context Top-K (`topk_whole_bpt=8`), and `RM=8|16` bucketed compilation (`0` runtime JIT stalls).
 - **`e23` / `e23b`:** Split-K NAX shared expert with fused `shared_swiglu + act_quant` (`shared_nax=5`), Split-K `SK=4` NAX `wq_b` (`wq_b_sk=1`), scoped group/draft `in_proj_nax=3`, NAX `engram.wkv`, 3× `ds.main_proj` loop-hoist fix, zero-stall async NVMe prefetch (`kv_disk_prefetch=1`), save-before-evict (`kv_disk_evict_save=1`), and cluster-synchronized true-LRU `Op::EvictDisk` (`512 GB/Mac` default).
+- **`e24`:** 3-tier **4× Cluster-Striped RAM + SSD KV Cache Pool** over Thunderbolt 5 JACCL RDMA — L2 4× striped v2 `.kv` (`kv_disk_striped=1`, `4.00×` unique SSD capacity = `2.0 TB` / `~600M` tok, `16–35 ms` / up to `13.4 GB/s` cold restore) and L1.5 4× striped parked RAM (`kv_ram_stripe=1`, `32 GB/Mac` = `128 GB` unique cluster RAM / `~36M` extra tok, `11.7–13.6 ms` / up to `18.2 GB/s` TB5 `all_gather` promote, 0 SSD I/O), verified 100% bit-exact across 1.71 Gbit roundtrips.
 
 The source is based on the DeepSeek runtime from OminiX-MLX. See the
 [third-party notices](deepseek-v41-mlx/THIRD_PARTY_NOTICES.md) and the
