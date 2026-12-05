@@ -8,6 +8,10 @@
 - **架构与扩展指南（`1× TP4` vs `2× TP2` vs `4× TP1`、PP 瓶颈分析、GLM-5.3 / 512 GB 机型规划、TB5 端口分配、防 Watchdog 内存护栏）：** [docs/ARCHITECTURE.zh-CN.md](docs/ARCHITECTURE.zh-CN.md)（[English](docs/ARCHITECTURE.md)）
 - **动态 RDMA 网络架构决策记录（ADR）：** [docs/adr/0001-rdma-dynamic-networking.md](docs/adr/0001-rdma-dynamic-networking.md)
 - **有状态 Agent–推理引擎协同调度协议（ADR）：** [docs/adr/0002-agent-engine-session-protocol.md](docs/adr/0002-agent-engine-session-protocol.md)
+- **开放智能体会话协议 OASP/1.0（ADR）：** [docs/adr/0003-open-agentic-session-protocol.md](docs/adr/0003-open-agentic-session-protocol.md)
+- **统一内存集群异构 CPU 利用架构决策（ADR）：** [docs/adr/0004-heterogeneous-cpu-utilization-on-unified-memory-clusters.md](docs/adr/0004-heterogeneous-cpu-utilization-on-unified-memory-clusters.md)
+- **动态多模型负载调度与弹性编排架构决策（ADR）：** [docs/adr/0005-dynamic-multimodel-load-scheduling-and-elastic-placement.md](docs/adr/0005-dynamic-multimodel-load-scheduling-and-elastic-placement.md)
+- **双组 `2× TP2` 统一跨组 RAM + NVMe KV 缓存池架构决策（ADR）：** [docs/adr/0006-unified-cross-pair-kv-cache-pool.md](docs/adr/0006-unified-cross-pair-kv-cache-pool.md)
 
 测试集群由四台 M5 Ultra Mac Studio（单机 `256 GB` 统一内存、80 核 GPU、`2.0 TB` NVMe SSD、6× Thunderbolt 5 端口）组成，运行官方原生混合精度权重 `DeepSeek-V4.1-Flash-1017-oQ4e-ngram-mtp`（原生 `MXFP4` 专家 + 原生 `MXFP8` 投影/Engram + `BF16`/`FP32` 归一化/词表头）。
 
@@ -98,5 +102,9 @@ DeepSeek-V4.1 的压缩 MLA KV 仅需 `~3.4–3.8 KB/token`（比稠密 GQA 小 
 - [架构与扩展指南（中文）](docs/ARCHITECTURE.zh-CN.md) | [Architecture & Scaling Guide (EN)](docs/ARCHITECTURE.md)
 - [ADR 0001: Dynamic RDMA Networking (EN)](docs/adr/0001-rdma-dynamic-networking.md)
 - [ADR 0002: Stateful Agent–Engine Session & Co-Scheduling Protocol (EN)](docs/adr/0002-agent-engine-session-protocol.md)
+- [ADR 0003: Open Agentic Session Protocol (`OASP/1.0`) (EN)](docs/adr/0003-open-agentic-session-protocol.md)
+- [ADR 0004: Heterogeneous CPU Utilization on Unified-Memory Clusters (EN)](docs/adr/0004-heterogeneous-cpu-utilization-on-unified-memory-clusters.md)
+- [ADR 0005: Dynamic Multi-Model Load Scheduling & Elastic Placement (EN)](docs/adr/0005-dynamic-multimodel-load-scheduling-and-elastic-placement.md)
+- [ADR 0006: Unified Cross-Pair RAM + NVMe KV Cache Pool (EN)](docs/adr/0006-unified-cross-pair-kv-cache-pool.md)
 
 本项目基于 OminiX-MLX 的 DeepSeek 运行时构建，详见 [第三方声明](deepseek-v41-mlx/THIRD_PARTY_NOTICES.md) 与仓库许可证。

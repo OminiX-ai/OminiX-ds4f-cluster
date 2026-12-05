@@ -1,7 +1,7 @@
 # OminiX DS4F Cluster — 架构与扩展指南
 
 > **语言：** [English](ARCHITECTURE.md) | **中文**
-> **相关 ADR：** [ADR 0001: Dynamic RDMA Networking (EN)](adr/0001-rdma-dynamic-networking.md) | [ADR 0002: Agent–Engine Session & Co-Scheduling Protocol (EN)](adr/0002-agent-engine-session-protocol.md)
+> **相关 ADR：** [ADR 0001: Dynamic RDMA Networking (EN)](adr/0001-rdma-dynamic-networking.md) | [ADR 0002: Agent–Engine Session & Co-Scheduling Protocol (EN)](adr/0002-agent-engine-session-protocol.md) | [ADR 0003: Open Agentic Session Protocol (`OASP/1.0`) (EN)](adr/0003-open-agentic-session-protocol.md)
 
 本文档记录了在 Apple Silicon Mac Studio 集群上实测的性能瓶颈、三级集群条带化 KV 缓存架构、集群并行拓扑权衡（`1× TP4`、`2× TP2`、`4× TP1` 与流水线并行 PP）、Thunderbolt 5 六端口分配策略、防 macOS Watchdog 重启的内存安全机制，以及多模型（DeepSeek-V4.1-Flash 与 GLM-5.3 系列）在不同内存规格下的部署指南。
 

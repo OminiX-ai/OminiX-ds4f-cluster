@@ -1,7 +1,7 @@
 # ADR 0002: Stateful Agent–Engine Session & Co-Scheduling Protocol (`ominix-inference/v1`)
 
 > **Architecture Guide:** [ARCHITECTURE.md](../ARCHITECTURE.md) | [ARCHITECTURE.zh-CN.md](../ARCHITECTURE.zh-CN.md)  
-> **Related ADR:** [ADR 0001: Dynamic RDMA Networking](0001-rdma-dynamic-networking.md)
+> **Related ADRs:** [ADR 0001: Dynamic RDMA Networking](0001-rdma-dynamic-networking.md) | [ADR 0003: Open Agentic Session Protocol (`OASP/1.0`)](0003-open-agentic-session-protocol.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

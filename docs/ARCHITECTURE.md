@@ -1,7 +1,7 @@
 # OminiX DS4F Cluster — Architecture & Scaling Guide
 
 > **Language:** **English** | [中文](ARCHITECTURE.zh-CN.md)
-> **Related ADRs:** [ADR 0001: Dynamic RDMA Networking](adr/0001-rdma-dynamic-networking.md) | [ADR 0002: Agent–Engine Session & Co-Scheduling Protocol](adr/0002-agent-engine-session-protocol.md)
+> **Related ADRs:** [ADR 0001: Dynamic RDMA Networking](adr/0001-rdma-dynamic-networking.md) | [ADR 0002: Agent–Engine Session & Co-Scheduling Protocol](adr/0002-agent-engine-session-protocol.md) | [ADR 0003: Open Agentic Session Protocol (`OASP/1.0`)](adr/0003-open-agentic-session-protocol.md)
 
 This document records the measured performance bottlenecks, KV cache tiering architecture, cluster topology trade-offs (`1× TP4` vs `2× TP2` vs `4× TP1` vs Pipeline Parallelism), Thunderbolt 5 port allocation, anti-watchdog memory engineering, and multi-model sizing guidance (DeepSeek-V4.1-Flash and GLM-5.3 family) for Apple Silicon Mac Studio clusters.
 
